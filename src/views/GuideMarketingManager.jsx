@@ -170,7 +170,7 @@ const GuideMarketingManager = () => {
                       required 
                       value={formData.FirstName}
                       onChange={handleChange}
-                      style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: 'white', fontSize: '1rem' }}
+                      style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: '#1C2B27', fontSize: '1rem' }}
                       placeholder="Jane"
                     />
                   </div>
@@ -183,7 +183,7 @@ const GuideMarketingManager = () => {
                       required 
                       value={formData.Name}
                       onChange={handleChange}
-                      style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: 'white', fontSize: '1rem' }}
+                      style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: '#1C2B27', fontSize: '1rem' }}
                       placeholder="Doe"
                     />
                   </div>
@@ -198,7 +198,7 @@ const GuideMarketingManager = () => {
                     value={formData.phone}
                     onChange={handleChange}
                     onBlur={handlePhoneBlur}
-                    style={{ background: '#F6F3EC', border: phoneError ? '1px solid #A63D2F' : '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: 'white', fontSize: '1rem' }}
+                    style={{ background: '#F6F3EC', border: phoneError ? '1px solid #A63D2F' : '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: '#1C2B27', fontSize: '1rem' }}
                     placeholder="+33 6 00 00 00 00 (ou indicatif international)"
                   />
                   {phoneError && (
@@ -214,7 +214,7 @@ const GuideMarketingManager = () => {
                     name="Company"
                     value={formData.Company}
                     onChange={handleChange}
-                    style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: 'white', fontSize: '1rem' }}
+                    style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: '#1C2B27', fontSize: '1rem' }}
                     placeholder="Squadia"
                   />
                 </div>
@@ -228,7 +228,7 @@ const GuideMarketingManager = () => {
                     required
                     value={formData.Email}
                     onChange={handleChange}
-                    style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: 'white', fontSize: '1rem' }}
+                    style={{ background: '#F6F3EC', border: '1px solid #D8D1C2', padding: '0.8rem 1rem', borderRadius: '6px', color: '#1C2B27', fontSize: '1rem' }}
                     placeholder="jane.doe@entreprise.com"
                   />
                 </div>

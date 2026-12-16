@@ -147,7 +147,7 @@ const inputStyle = {
   background: '#F6F3EC',
   border: '1px solid #D8D1C2',
   borderRadius: '4px',
-  color: 'white',
+  color: '#1C2B27',
   outline: 'none',
   fontSize: '0.95rem'
 };
