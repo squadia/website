@@ -10,8 +10,8 @@ import styles from '../prompteur.module.css';
 // Le prompteur ne connaît que ses props : prepareTake() (compte à rebours, promesse → booléen),
 // cancelTake(), onCameraChange(allumée), onTakeStarted(), onTakeStopped(), onUpload(fichier, progression).
 
-const RecorderLayer = ({ title, prepareTake, cancelTake, onCameraChange, onTakeStarted, onTakeStopped, onUpload }) => {
-  const recorder = useRecorder({ title, onStopped: onTakeStopped });
+const RecorderLayer = ({ title, expectedSeconds, prepareTake, cancelTake, onCameraChange, onTakeStarted, onTakeStopped, onUpload }) => {
+  const recorder = useRecorder({ title, expectedSeconds, onStopped: onTakeStopped });
   const { status, error, stream, take } = recorder;
   const videoRef = useRef(null);
   const [preparing, setPreparing] = useState(false);

@@ -65,7 +65,7 @@ const TakeReview = ({ take, onRetake, onClose, onUpload }) => {
       {playError && <p className={styles.error}>Aperçu impossible ici. Télécharge la vidéo pour la vérifier.</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {problem && <p className={styles.hint}>{problem}</p>}
-      {sent && <p role="status" className={styles.success}>Vidéo envoyée. Le script est marqué « Tourné ».</p>}
+      {sent && <p role="status" className={styles.success}>Vidéo envoyée. Tu la retrouves dans l’onglet Prompteur, sous ce script.</p>}
 
       {confirming ? (
         <>

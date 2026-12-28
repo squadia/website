@@ -1,7 +1,7 @@
 'use client';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Plus, Pencil, Save, ScrollText, Search, Check, RotateCcw, Video } from 'lucide-react';
+import { Loader2, Plus, Pencil, Save, ScrollText, Search, Check, RotateCcw, Download } from 'lucide-react';
 import {
   SCRIPT_MAX, SCRIPT_STATUSES, countWords, createScript, formatDuration, listScripts, teleprompterPath, updateScript,
 } from '@/src/lib/prompteur';
@@ -154,8 +154,10 @@ const PrompteurAdmin = ({ idToken, onUnauthorized }) => {
             <button type="button" style={ghost} disabled={busy} onClick={() => save(s.id, { status: s.status === 'tourne' ? 'brouillon' : 'tourne' })}>
               {s.status === 'tourne' ? <><RotateCcw size={16} /> Remettre en brouillon</> : <><Check size={16} /> Marquer tourné</>}
             </button>
-            {s.video_url && <a style={ghost} href={s.video_url} target="_blank" rel="noreferrer"><Video size={16} /> Voir la vidéo</a>}
+            {s.video_url && <a style={ghost} href={`${s.video_url}&download=`}><Download size={16} /> Télécharger la vidéo</a>}
           </div>
+          {/* #t=0.1 : Safari affiche la première image au lieu d'un cadre vide */}
+          {s.video_url && <video src={`${s.video_url}#t=0.1`} controls playsInline preload="metadata" style={{ width: '100%', maxHeight: '420px', borderRadius: '10px', background: '#1C2B27' }} />}
         </article>
       )))}
     </div>

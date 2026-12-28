@@ -102,6 +102,7 @@ const Teleprompter = ({ script, onExit, onUpload }) => {
         {RecorderLayer && (
           <RecorderLayer
             title={script.title}
+            expectedSeconds={(words / settings.wpm) * 60}
             prepareTake={prepareTake}
             cancelTake={countdown.cancel}
             onCameraChange={setCameraOn}

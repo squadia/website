@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CAMERA_CONSTRAINTS, RECORDER_BITRATES, cameraErrorMessage, pickMimeType, supportProblem, takeFileName } from './recorderSupport';
+import { CAMERA_CONSTRAINTS, TIMESLICE_MS, cameraErrorMessage, pickBitrates, pickMimeType, supportProblem, takeFileName } from './recorderSupport';
 
 // Caméra + MediaRecorder. status : off → asking → ready → recording → review.
 // La prise reste en mémoire (rien n'est écrit sur l'appareil avant « Télécharger »).
-export function useRecorder({ title, onStopped }) {
+export function useRecorder({ title, expectedSeconds, onStopped }) {
   const [status, setStatus] = useState('off');
   const [error, setError] = useState('');
   const [stream, setStream] = useState(null);
@@ -12,7 +12,7 @@ export function useRecorder({ title, onStopped }) {
   const recorderRef = useRef(null);
   const request = useRef(0); // invalide une demande de caméra dépassée
   const callbacks = useRef({});
-  useEffect(() => { callbacks.current = { title, onStopped }; });
+  useEffect(() => { callbacks.current = { title, expectedSeconds, onStopped }; });
 
   const release = useCallback(() => {
     request.current += 1;
@@ -65,7 +65,7 @@ export function useRecorder({ title, onStopped }) {
     let startedAt = 0;
     try {
       const mimeType = pickMimeType();
-      const recorder = new MediaRecorder(streamRef.current, { ...(mimeType && { mimeType }), ...RECORDER_BITRATES });
+      const recorder = new MediaRecorder(streamRef.current, { ...(mimeType && { mimeType }), ...pickBitrates(callbacks.current.expectedSeconds) });
       recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
       recorder.onerror = () => { setError('L’enregistrement s’est interrompu.'); stop(); };
       recorder.onstop = () => {
@@ -83,8 +83,7 @@ export function useRecorder({ title, onStopped }) {
         }
         callbacks.current.onStopped();
       };
-      // Sans découpage (timeslice) : un seul fichier, finalisé par le navigateur à l'arrêt
-      recorder.start();
+      recorder.start(TIMESLICE_MS);
       startedAt = performance.now();
       recorderRef.current = recorder;
       setStatus('recording');

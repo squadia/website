@@ -1,3 +1,5 @@
+import { MAX_UPLOAD_BYTES } from '@/src/lib/prompteur';
+
 // Ce que le navigateur sait enregistrer, et traduction des erreurs caméra en français.
 
 // MP4 / H.264 d'abord : seul format accepté par le stockage du studio et lu partout (iPhone,
@@ -11,9 +13,23 @@ const MIME_TYPES = [
   'video/webm',
 ];
 
-// 4 Mbit/s : environ 31 Mo par minute, soit 1 min 35 sous la limite d'envoi de 50 Mo.
-// Le navigateur traite ces valeurs comme un souhait.
-export const RECORDER_BITRATES = { videoBitsPerSecond: 4_000_000, audioBitsPerSecond: 128_000 };
+// Un morceau par seconde. NE PAS RETIRER : sans découpage, Safari (iOS et macOS 26 et 27) fige l'image
+// d'un MP4 après 13 à 18 s alors que le son continue. https://bugs.webkit.org/show_bug.cgi?id=315091
+export const TIMESLICE_MS = 1000;
+
+const AUDIO_BITRATE = 128_000;
+const MIN_VIDEO_BITRATE = 2_000_000;
+const MAX_VIDEO_BITRATE = 6_000_000;
+
+// Meilleure qualité qui tienne sous la limite d'envoi, selon la durée prévue du texte.
+// Marge : 25 % de lecture plus lente, 10 s de battement, 10 % de dépassement de l'encodeur.
+export function pickBitrates(expectedSeconds) {
+  const budget = (MAX_UPLOAD_BYTES * 8 * 0.9) / (expectedSeconds * 1.25 + 10) - AUDIO_BITRATE;
+  return {
+    videoBitsPerSecond: Math.round(Math.min(MAX_VIDEO_BITRATE, Math.max(MIN_VIDEO_BITRATE, budget))),
+    audioBitsPerSecond: AUDIO_BITRATE,
+  };
+}
 
 export const CAMERA_CONSTRAINTS = {
   audio: true,
