@@ -243,20 +243,62 @@ function scriptPatch(input: Record<string, unknown>) {
   return out;
 }
 
+const takeFolder = (a: Record<string, any>) => a.storage_path || `items/${a.item_id}/${a.id}`;
+
+// Une prise avec ses fichiers réels. Null si aucun fichier n'est arrivé (envoi abandonné).
+async function takeOf(asset: Record<string, any>) {
+  const folder = takeFolder(asset);
+  const { data: objects } = await db.storage.from(BUCKET).list(folder);
+  const file = objects?.[0];
+  if (!file) return null;
+  const { data } = await db.storage.from(BUCKET).createSignedUrl(`${folder}/${file.name}`, SIGNED_URL_TTL);
+  return {
+    id: asset.id, item_id: asset.item_id, current: asset.selected, created_at: asset.created_at,
+    bytes: file.metadata?.size ?? 0, url: data?.signedUrl || null,
+  };
+}
+
 async function scriptsList() {
-  const { data: scripts, error } = await db.from("content_items").select(SCRIPT_FIELDS)
-    .eq("channel", "video").neq("status", "archive").order("updated_at", { ascending: false });
+  const [{ data: scripts, error }, { data: used }] = await Promise.all([
+    db.from("content_items").select(SCRIPT_FIELDS)
+      .eq("channel", "video").neq("status", "archive").order("updated_at", { ascending: false }),
+    db.rpc("content_storage_used"),
+  ]);
   if (error) return json({ error: error.message }, 500);
   const ids = (scripts || []).map((s) => s.id);
   const { data: assets } = ids.length
-    ? await db.from("content_assets").select("item_id, storage_path, spec")
-      .eq("selected", true).eq("status", "pret").in("item_id", ids)
+    ? await db.from("content_assets").select("id, item_id, storage_path, selected, created_at")
+      .in("item_id", ids).order("created_at", { ascending: false })
     : { data: [] };
-  const videos = Object.fromEntries(await Promise.all((assets || []).map(async (a) => {
-    const { urls } = await withUrls(a);
-    return [a.item_id, urls[0]?.url || null];
-  })));
-  return json({ scripts: (scripts || []).map((s) => ({ ...s, video_url: videos[s.id] || null })) });
+  const takes = (await Promise.all((assets || []).map(takeOf))).filter((t) => t !== null);
+  return json({
+    scripts: (scripts || []).map((s) => ({ ...s, takes: takes.filter((t) => t.item_id === s.id) })),
+    storage_used: used ?? null,
+  });
+}
+
+// Suppression définitive d'une prise : le fichier d'abord, la ligne ensuite. Réservée aux scripts vidéo.
+async function takeDelete(assetId: string) {
+  const { data: asset } = await db.from("content_assets")
+    .select("id, item_id, storage_path, selected, item:content_items!inner(channel)")
+    .eq("id", assetId).eq("item.channel", "video").maybeSingle();
+  if (!asset) return json({ error: "Vidéo introuvable" }, 404);
+  const folder = takeFolder(asset);
+  const { data: objects, error: listError } = await db.storage.from(BUCKET).list(folder);
+  if (listError) return json({ error: listError.message }, 500);
+  if (objects.length) {
+    const { error } = await db.storage.from(BUCKET).remove(objects.map((o) => `${folder}/${o.name}`));
+    if (error) return json({ error: error.message }, 500);
+  }
+  const { error } = await db.from("content_assets").delete().eq("id", asset.id);
+  if (error) return json({ error: error.message }, 500);
+  // La prise la plus récente qui reste devient la prise actuelle
+  if (asset.selected) {
+    const { data: next } = await db.from("content_assets").select("id")
+      .eq("item_id", asset.item_id).eq("status", "pret").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (next) await db.from("content_assets").update({ selected: true }).eq("id", next.id);
+  }
+  return scriptsList();
 }
 
 async function scriptGet(id: string) {
@@ -323,6 +365,10 @@ Deno.serve(async (req) => {
     }
     case "scripts_list":
       return scriptsList();
+    case "take_delete": {
+      const id = uuid(body.assetId);
+      return id ? takeDelete(id) : json({ error: "assetId manquant" }, 400);
+    }
     case "script_get": {
       const id = uuid(body.id);
       return id ? scriptGet(id) : json({ error: "id manquant" }, 400);

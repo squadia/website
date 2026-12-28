@@ -1,10 +1,8 @@
 'use client';
 import React, { useRef, useState } from 'react';
 import { CloudUpload, Download, Play, RotateCcw, Share, X } from 'lucide-react';
-import { MAX_UPLOAD_BYTES, formatDuration } from '@/src/lib/prompteur';
+import { MAX_UPLOAD_BYTES, formatDuration, formatMegabytes } from '@/src/lib/prompteur';
 import styles from '../prompteur.module.css';
-
-const megabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
 
 const canShare = (file) => {
   try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; }
@@ -12,8 +10,8 @@ const canShare = (file) => {
 
 // Pourquoi l'envoi au serveur est impossible, ou '' s'il est possible
 const uploadProblem = (file) => {
-  if (file.type !== 'video/mp4') return 'Envoi impossible : le serveur n’accepte que le MP4. Télécharge la vidéo.';
-  if (file.size > MAX_UPLOAD_BYTES) return `Envoi impossible : ${megabytes(file.size)}, la limite est de 50 Mo. Télécharge la vidéo.`;
+  if (file.type !== 'video/mp4') return 'Enregistrement sur le site impossible : il n’accepte que le MP4. Télécharge la vidéo.';
+  if (file.size > MAX_UPLOAD_BYTES) return `Enregistrement sur le site impossible : ${formatMegabytes(file.size)}, la limite est de 50 Mo. Télécharge la vidéo.`;
   return '';
 };
 
@@ -61,15 +59,15 @@ const TakeReview = ({ take, onRetake, onClose, onUpload }) => {
   return (
     <div className={styles.review} role="dialog" aria-label="Fin de prise">
       <video ref={videoRef} src={url} controls playsInline preload="auto" onError={() => setPlayError(true)} />
-      <p className={styles.hint}>{formatDuration(seconds)} · {megabytes(file.size)} · {file.type === 'video/mp4' ? 'MP4' : 'WebM'}</p>
+      <p className={styles.hint}>{formatDuration(seconds)} · {formatMegabytes(file.size)} · {file.type === 'video/mp4' ? 'MP4' : 'WebM'}</p>
       {playError && <p className={styles.error}>Aperçu impossible ici. Télécharge la vidéo pour la vérifier.</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {problem && <p className={styles.hint}>{problem}</p>}
-      {sent && <p role="status" className={styles.success}>Vidéo envoyée. Tu la retrouves dans l’onglet Prompteur, sous ce script.</p>}
+      {sent && <p role="status" className={styles.success}>Vidéo enregistrée sur le site. Tu la retrouves dans l’onglet Prompteur, sous ce script.</p>}
 
       {confirming ? (
         <>
-          <p>Cette prise n’est ni téléchargée ni envoyée. La supprimer ?</p>
+          <p>Cette prise n’est ni téléchargée ni enregistrée sur le site. La supprimer ?</p>
           <div className={styles.actions}>
             <button type="button" className={`${styles.button} ${styles.record}`} onClick={() => confirming()}>Supprimer la prise</button>
             <button type="button" className={styles.button} onClick={() => setConfirming(null)}>Garder</button>
@@ -82,7 +80,7 @@ const TakeReview = ({ take, onRetake, onClose, onUpload }) => {
           {canShare(file) && <button type="button" className={styles.button} onClick={share}><Share size={18} /> Partager / Photos</button>}
           {!problem && (
             <button type="button" className={styles.button} disabled={uploading || sent} onClick={upload}>
-              <CloudUpload size={18} /> {uploading ? `Envoi ${Math.round(progress * 100)} %` : sent ? 'Envoyée' : 'Envoyer aux brouillons'}
+              <CloudUpload size={18} /> {uploading ? `Envoi ${Math.round(progress * 100)} %` : sent ? 'Enregistrée' : 'Enregistrer sur le site'}
             </button>
           )}
           <button type="button" className={styles.button} disabled={uploading} onClick={leave(onRetake)}><RotateCcw size={18} /> Refaire</button>

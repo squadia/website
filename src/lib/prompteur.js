@@ -9,6 +9,9 @@ export const RECORDING_ENABLED = true;
 // Limite de taille du bucket content-assets
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
+// Stockage total du projet Supabase du site (formule gratuite : 1 Go)
+export const STORAGE_LIMIT_BYTES = 1024 * 1024 * 1024;
+
 export const SCRIPT_MAX = 20000;
 export const SCRIPT_STATUSES = {
   brouillon: { label: 'Brouillon', color: '#6B716C' },
@@ -21,6 +24,8 @@ export const formatDuration = (seconds) => {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+export const formatMegabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`;
 
 async function call(idToken, action, params = {}) {
   let response;
@@ -42,7 +47,8 @@ async function call(idToken, action, params = {}) {
   return data;
 }
 
-export const listScripts = (token) => call(token, 'scripts_list').then((d) => d.scripts);
+export const listScripts = (token) => call(token, 'scripts_list');
+export const deleteTake = (token, assetId) => call(token, 'take_delete', { assetId });
 export const getScript = (token, id) => call(token, 'script_get', { id }).then((d) => d.script);
 export const createScript = (token, script) => call(token, 'script_create', { script }).then((d) => d.script);
 export const updateScript = (token, id, patch) => call(token, 'script_update', { id, patch }).then((d) => d.script);
