@@ -43,7 +43,7 @@ const AdminHub = ({ initialTab = 'elisa' }) => {
     <div data-no-enhance style={{ minHeight: '100vh', background: '#F6F3EC', color: '#1C2B27', padding: '100px 16px 80px' }}>
       <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
         <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '1.25rem' }}>Espace admin</h1>
-        <div role="tablist" style={{ display: 'flex', gap: '0.25rem', borderBottom: '1px solid #D8D1C2', marginBottom: '2rem', overflowX: 'auto', overflowY: 'hidden' }}>
+        <div role="tablist" style={{ display: 'flex', gap: '0.25rem', borderBottom: '1px solid #D8D1C2', marginBottom: '2rem', flexWrap: 'wrap' }}>
           {TABS.map(({ value, label, icon }) => (
             <button
               key={value}
