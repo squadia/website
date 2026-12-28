@@ -16,10 +16,14 @@ const Teleprompter = ({ script, onExit, onUpload }) => {
   const [settings, updateSettings] = usePrompterSettings();
   const [showSettings, setShowSettings] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
   const words = countWords(script.body);
   const { bandRef, textRef, playing, play, pause, reset: rewind, atStart, dragHandlers } = usePrompterScroll({ words, wpm: settings.wpm });
   const countdown = useCountdown();
   const counting = countdown.value > 0;
+  // Caméra allumée : un seul bouton de départ, « Enregistrer ». Sinon on croit filmer en lançant le texte seul.
+  const showNavigation = !recording && !(cameraOn && counting);
+  const showPlay = !cameraOn || recording;
   const mounted = useRef(true);
   useWakeLock();
 
@@ -79,12 +83,20 @@ const Teleprompter = ({ script, onExit, onUpload }) => {
         )}
 
         <div className={styles.row}>
-          {!recording && <button type="button" className={styles.icon} aria-label="Retour aux scripts" onClick={onExit}><ArrowLeft size={20} /></button>}
-          {!recording && <button type="button" className={styles.icon} aria-label="Revenir au début" onClick={reset}><RotateCcw size={20} /></button>}
-          <button type="button" className={`${styles.icon} ${styles.play}`} aria-label={counting ? 'Annuler' : playing ? 'Pause' : 'Lecture'} onClick={playPause}>
-            {playing || counting ? <Pause size={24} /> : <Play size={24} />}
-          </button>
-          {!recording && <button type="button" className={styles.icon} aria-label="Réglages" aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}><SlidersHorizontal size={20} /></button>}
+          {showNavigation && <button type="button" className={styles.icon} aria-label="Retour aux scripts" onClick={onExit}><ArrowLeft size={20} /></button>}
+          {showNavigation && <button type="button" className={styles.icon} aria-label="Revenir au début" onClick={reset}><RotateCcw size={20} /></button>}
+          {showPlay && (
+            <button
+              type="button"
+              className={recording ? styles.button : `${styles.icon} ${styles.play}`}
+              aria-label={counting ? 'Annuler' : playing ? 'Pause' : 'Lecture'}
+              onClick={playPause}
+            >
+              {playing || counting ? <Pause size={recording ? 18 : 24} /> : <Play size={recording ? 18 : 24} />}
+              {recording && (playing ? 'Figer le texte' : 'Reprendre le texte')}
+            </button>
+          )}
+          {showNavigation && <button type="button" className={styles.icon} aria-label="Réglages" aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}><SlidersHorizontal size={20} /></button>}
         </div>
 
         {RecorderLayer && (
@@ -92,6 +104,7 @@ const Teleprompter = ({ script, onExit, onUpload }) => {
             title={script.title}
             prepareTake={prepareTake}
             cancelTake={countdown.cancel}
+            onCameraChange={setCameraOn}
             onTakeStarted={onTakeStarted}
             onTakeStopped={onTakeStopped}
             onUpload={onUpload}

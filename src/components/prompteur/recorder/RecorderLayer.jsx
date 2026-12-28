@@ -8,9 +8,9 @@ import styles from '../prompteur.module.css';
 
 // Module d'enregistrement : caméra en fond, boutons Démarrer / Arrêter, écran de fin de prise.
 // Le prompteur ne connaît que ses props : prepareTake() (compte à rebours, promesse → booléen),
-// cancelTake(), onTakeStarted(), onTakeStopped(), onUpload(fichier, progression).
+// cancelTake(), onCameraChange(allumée), onTakeStarted(), onTakeStopped(), onUpload(fichier, progression).
 
-const RecorderLayer = ({ title, prepareTake, cancelTake, onTakeStarted, onTakeStopped, onUpload }) => {
+const RecorderLayer = ({ title, prepareTake, cancelTake, onCameraChange, onTakeStarted, onTakeStopped, onUpload }) => {
   const recorder = useRecorder({ title, onStopped: onTakeStopped });
   const { status, error, stream, take } = recorder;
   const videoRef = useRef(null);
@@ -23,6 +23,8 @@ const RecorderLayer = ({ title, prepareTake, cancelTake, onTakeStarted, onTakeSt
     videoRef.current.srcObject = stream;
     videoRef.current.play().catch(() => {});
   }, [stream]);
+
+  useEffect(() => { onCameraChange(!!stream); }, [stream, onCameraChange]);
 
   useEffect(() => {
     if (status !== 'recording') return undefined;
@@ -56,18 +58,18 @@ const RecorderLayer = ({ title, prepareTake, cancelTake, onTakeStarted, onTakeSt
           </button>
         )}
         {status === 'ready' && preparing && (
-          <button type="button" className={styles.button} onClick={cancelTake}>Annuler</button>
+          <button type="button" className={`${styles.button} ${styles.wide}`} onClick={cancelTake}>Annuler le départ</button>
         )}
         {status === 'ready' && !preparing && (
           <>
-            <button type="button" className={`${styles.button} ${styles.record}`} onClick={startTake}><Circle size={16} fill="currentColor" /> Démarrer</button>
+            <button type="button" className={`${styles.button} ${styles.record}`} onClick={startTake}><Circle size={16} fill="currentColor" /> Enregistrer</button>
             <button type="button" className={styles.icon} aria-label="Couper la caméra" onClick={recorder.disable}><CameraOff size={20} /></button>
             {size && <span className={styles.hint}>{size.width} × {size.height}</span>}
           </>
         )}
         {status === 'recording' && (
-          <button type="button" className={`${styles.button} ${styles.record}`} onClick={recorder.stop}>
-            <Square size={16} fill="currentColor" /> Arrêter {formatDuration(seconds)}
+          <button type="button" className={`${styles.button} ${styles.record} ${styles.wide}`} onClick={recorder.stop}>
+            <Square size={20} fill="currentColor" /> Arrêter l’enregistrement · {formatDuration(seconds)}
           </button>
         )}
       </div>

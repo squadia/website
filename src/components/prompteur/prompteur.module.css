@@ -103,6 +103,9 @@
 .play { width: 64px; height: 64px; background: #f6f3ec; color: #1c2b27; }
 .record { border-color: transparent; background: #c0392b; font-variant-numeric: tabular-nums; }
 
+/* Arrêter / annuler : impossible à manquer pendant une prise */
+.wide { width: min(calc(100vw - 24px), 380px); min-height: 60px; font-size: 17px; border: 2px solid #fff; }
+
 .panel {
   width: min(100%, 380px);
   display: grid;
