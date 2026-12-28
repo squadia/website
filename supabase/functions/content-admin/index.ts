@@ -55,6 +55,7 @@ async function list() {
   const { data: items, error } = await db.from("content_items")
     .select("id, channel, title, status, publish_at, published_at, external_url, error, fingerprint, created_at, updated_at")
     .neq("status", "archive")
+    .neq("channel", "video") // les scripts vidéo ont leur propre écran (Prompteur)
     .order("publish_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
   if (error) return json({ error: error.message }, 500);
@@ -219,6 +220,65 @@ async function ideaUpdate(id: string, input: Record<string, unknown>) {
   return ideasList();
 }
 
+// --- Prompteur : scripts vidéo (content_items, channel « video »). Les prises passent par
+// upload_url puis register_asset, comme les autres visuels. ---
+
+const SCRIPT_FIELDS = "id, title, body, status, created_at, updated_at";
+const SCRIPT_STATUSES = ["brouillon", "tourne"];
+const SCRIPT_MAX = 20000;
+
+function scriptPatch(input: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  const title = text(input.title, 300);
+  if (title !== undefined) {
+    if (!title.trim()) throw new Error("Donne un titre au script.");
+    out.title = title.trim();
+  }
+  const body = text(input.body, SCRIPT_MAX);
+  if (body !== undefined) out.body = body;
+  if ("status" in input) {
+    if (!SCRIPT_STATUSES.includes(input.status as string)) throw new Error("Statut de script invalide");
+    out.status = input.status;
+  }
+  return out;
+}
+
+async function scriptsList() {
+  const { data: scripts, error } = await db.from("content_items").select(SCRIPT_FIELDS)
+    .eq("channel", "video").neq("status", "archive").order("updated_at", { ascending: false });
+  if (error) return json({ error: error.message }, 500);
+  const ids = (scripts || []).map((s) => s.id);
+  const { data: assets } = ids.length
+    ? await db.from("content_assets").select("item_id, storage_path, spec")
+      .eq("selected", true).eq("status", "pret").in("item_id", ids)
+    : { data: [] };
+  const videos = Object.fromEntries(await Promise.all((assets || []).map(async (a) => {
+    const { urls } = await withUrls(a);
+    return [a.item_id, urls[0]?.url || null];
+  })));
+  return json({ scripts: (scripts || []).map((s) => ({ ...s, video_url: videos[s.id] || null })) });
+}
+
+async function scriptGet(id: string) {
+  const { data: script, error } = await db.from("content_items").select(SCRIPT_FIELDS)
+    .eq("id", id).eq("channel", "video").maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  return script ? json({ script }) : json({ error: "Script introuvable" }, 404);
+}
+
+async function scriptSave(id: string | null, input: Record<string, unknown>) {
+  let patch: Record<string, unknown>;
+  try { patch = scriptPatch(input); } catch (err) { return json({ error: (err as Error).message }, 400); }
+  if (!id && !patch.title) return json({ error: "Donne un titre au script." }, 400);
+  if (!Object.keys(patch).length) return json({ error: "Rien à modifier" }, 400);
+  const query = id
+    ? db.from("content_items").update(patch).eq("id", id).eq("channel", "video")
+    : db.from("content_items").insert({ ...patch, channel: "video" });
+  const { data: script, error } = await query.select(SCRIPT_FIELDS).maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  return script ? json({ script }) : json({ error: "Script introuvable" }, 404);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST attendu" }, 405);
@@ -260,6 +320,18 @@ Deno.serve(async (req) => {
     case "idea_update": {
       const id = uuid(body.id);
       return id ? ideaUpdate(id, (body.patch as Record<string, unknown>) || {}) : json({ error: "id manquant" }, 400);
+    }
+    case "scripts_list":
+      return scriptsList();
+    case "script_get": {
+      const id = uuid(body.id);
+      return id ? scriptGet(id) : json({ error: "id manquant" }, 400);
+    }
+    case "script_create":
+      return scriptSave(null, (body.script as Record<string, unknown>) || {});
+    case "script_update": {
+      const id = uuid(body.id);
+      return id ? scriptSave(id, (body.patch as Record<string, unknown>) || {}) : json({ error: "id manquant" }, 400);
     }
     default:
       return json({ error: "Action inconnue" }, 400);

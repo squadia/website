@@ -2,6 +2,16 @@
   "outputDirectory": "out",
   "redirects": [
     {
+      "source": "/admin/teleprompter/:id([0-9a-f]{8}-[0-9a-f-]{27})",
+      "destination": "/admin/teleprompter/?id=:id",
+      "permanent": false
+    },
+    {
+      "source": "/admin/teleprompter/:id([0-9a-f]{8}-[0-9a-f-]{27})/",
+      "destination": "/admin/teleprompter/?id=:id",
+      "permanent": false
+    },
+    {
       "source": "/formation-ia",
       "destination": "/formations",
       "permanent": true
