@@ -186,5 +186,15 @@
       "destination": "/formations",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/:slug([a-z0-9-]+)",
+      "destination": "https://squadia-crm.vercel.app/d/squadia/:slug"
+    },
+    {
+      "source": "/:slug([a-z0-9-]+)/",
+      "destination": "https://squadia-crm.vercel.app/d/squadia/:slug"
+    }
   ]
 }
